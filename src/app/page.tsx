@@ -2,12 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { 
-  LayoutDashboard, 
-  Users, 
-  BadgeCheck, 
-  ReceiptText, 
-  BarChart3, 
-  Bell, 
   Search,
   Banknote,
   Tag,
@@ -16,11 +10,13 @@ import {
   TrendingUp,
   MoreVertical,
   Plus,
-  Hourglass
+  Hourglass,
+  ReceiptText,
+  X
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import styles from './page.module.css';
-import Image from 'next/image';
+import Navigation from '@/components/Navigation';
 
 interface DashboardData {
   todayEarnings: number;
@@ -36,6 +32,13 @@ interface DashboardData {
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [type, setType] = useState('earning');
+  const [amount, setAmount] = useState('');
+  const [description, setDescription] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     fetch('/api/dashboard')
@@ -50,45 +53,52 @@ export default function Dashboard() {
       });
   }, []);
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    
+    try {
+      const response = await fetch('/api/transactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, amount: parseFloat(amount), description })
+      });
+      
+      if (response.ok) {
+        // Optimistic UI Update for immediate feedback (especially useful on Vercel read-only FS)
+        const amt = parseFloat(amount);
+        setData(prev => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            todayEarnings: type === 'earning' ? prev.todayEarnings + amt : prev.todayEarnings,
+            totalEarnings: type === 'earning' ? prev.totalEarnings + amt : prev.totalEarnings,
+            todayExpenses: type === 'expense' ? prev.todayExpenses + amt : prev.todayExpenses,
+            netProfit: type === 'earning' ? prev.netProfit + amt : prev.netProfit - amt
+          };
+        });
+        
+        setIsModalOpen(false);
+        setAmount('');
+        setDescription('');
+      } else {
+        alert('Failed to add transaction. (Note: Writes do not persist on Vercel preview)');
+      }
+    } catch (error) {
+      console.error(error);
+      alert('Error submitting data');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   if (loading || !data) {
     return <div className={styles.container} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading...</div>;
   }
 
   return (
     <div className={styles.container}>
-      {/* Header */}
-      <header className={styles.header}>
-        <div className={styles.headerLeft}>
-          <div className={styles.avatar}>
-            <Image src="/next.svg" alt="User" width={32} height={32} style={{ opacity: 0.5 }} />
-          </div>
-          <span className={styles.brand}>Business Manager Pro</span>
-        </div>
-        
-        <nav className={styles.nav}>
-          <button className={`${styles.navItem} ${styles.active}`}>
-            <LayoutDashboard size={16} /> Dashboard
-          </button>
-          <button className={styles.navItem}>
-            <Users size={16} /> Customers
-          </button>
-          <button className={styles.navItem}>
-            <BadgeCheck size={16} /> Staff
-          </button>
-          <button className={styles.navItem}>
-            <ReceiptText size={16} /> Expenses
-          </button>
-          <button className={styles.navItem}>
-            <BarChart3 size={16} /> Reports
-          </button>
-        </nav>
-
-        <div className={styles.headerRight}>
-          <button className={styles.iconBtn}>
-            <Bell size={20} />
-          </button>
-        </div>
-      </header>
+      <Navigation />
 
       {/* Main Content */}
       <main className={styles.main}>
@@ -228,9 +238,61 @@ export default function Dashboard() {
       </main>
 
       {/* FAB */}
-      <button className={styles.fab}>
+      <button className={styles.fab} onClick={() => setIsModalOpen(true)}>
         <Plus size={24} />
       </button>
+
+      {/* Data Submission Modal */}
+      {isModalOpen && (
+        <div className={styles.modalOverlay} onClick={() => setIsModalOpen(false)}>
+          <div className={styles.modal} onClick={e => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <h2>Add Transaction</h2>
+              <button className={styles.closeBtn} onClick={() => setIsModalOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            <form className={styles.modalBody} onSubmit={handleSubmit}>
+              <div className={styles.inputGroup}>
+                <label>Type</label>
+                <select 
+                  className={styles.select} 
+                  value={type} 
+                  onChange={(e) => setType(e.target.value)}
+                >
+                  <option value="earning">Earning</option>
+                  <option value="expense">Expense</option>
+                </select>
+              </div>
+              <div className={styles.inputGroup}>
+                <label>Amount ($)</label>
+                <input 
+                  type="number" 
+                  className={styles.input} 
+                  placeholder="0.00" 
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required 
+                />
+              </div>
+              <div className={styles.inputGroup}>
+                <label>Description</label>
+                <input 
+                  type="text" 
+                  className={styles.input} 
+                  placeholder="e.g., Client Payment" 
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  required 
+                />
+              </div>
+              <button type="submit" className={styles.submitBtn} disabled={isSubmitting}>
+                {isSubmitting ? 'Saving...' : 'Save Transaction'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
