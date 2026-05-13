@@ -10,6 +10,26 @@ async function main() {
   await prisma.commission.deleteMany()
   await prisma.expense.deleteMany()
   await prisma.payment.deleteMany()
+  await prisma.customer.deleteMany()
+  await prisma.staff.deleteMany()
+
+  // Seed Customers
+  await prisma.customer.createMany({
+    data: [
+      { name: 'Sarah Jenkins', email: 'sarah.j@example.com', phone: '555-0101', status: 'Active' },
+      { name: 'Marcus Cole', email: 'marcus.c@example.com', phone: '555-0102', status: 'Active' },
+      { name: 'Elena Rodriguez', email: 'elena.r@example.com', phone: '555-0103', status: 'Inactive' },
+    ]
+  })
+
+  // Seed Staff
+  await prisma.staff.createMany({
+    data: [
+      { name: 'David Kim', role: 'Manager', status: 'Active' },
+      { name: 'Jessica Alba', role: 'Sales Rep', status: 'Active' },
+      { name: 'Michael Chen', role: 'Support Agent', status: 'Active' },
+    ]
+  })
 
   const today = new Date()
   

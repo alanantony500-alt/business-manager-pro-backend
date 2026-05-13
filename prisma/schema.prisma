@@ -40,3 +40,20 @@ model Payment {
   description String?
   createdAt   DateTime @default(now())
 }
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  status    String   @default("Active")
+  createdAt DateTime @default(now())
+}
+
+model Staff {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  status    String   @default("Active")
+  createdAt DateTime @default(now())
+}
