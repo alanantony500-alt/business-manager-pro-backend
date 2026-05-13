@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Earning {
+  id          String   @id @default(cuid())
+  amount      Float
+  date        DateTime @default(now())
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model Commission {
+  id          String   @id @default(cuid())
+  amount      Float
+  date        DateTime @default(now())
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  amount      Float
+  date        DateTime @default(now())
+  category    String?
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  amount      Float
+  dueDate     DateTime
+  status      String   @default("pending")
+  description String?
+  createdAt   DateTime @default(now())
+}

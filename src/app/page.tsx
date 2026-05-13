@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { 
   LayoutDashboard, 
   Users, 
@@ -21,17 +22,38 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 import styles from './page.module.css';
 import Image from 'next/image';
 
-const data = [
-  { name: 'Mon', value: 4000 },
-  { name: 'Tue', value: 7000 },
-  { name: 'Wed', value: 6500 },
-  { name: 'Thu', value: 12450 },
-  { name: 'Fri', value: 9000 },
-  { name: 'Sat', value: 10000 },
-  { name: 'Sun', value: 13000 },
-];
+interface DashboardData {
+  todayEarnings: number;
+  todayCommissions: number;
+  totalEarnings: number;
+  totalCommissions: number;
+  todayExpenses: number;
+  pendingPayments: number;
+  netProfit: number;
+  chartData: { name: string; value: number }[];
+}
 
 export default function Dashboard() {
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/dashboard')
+      .then(res => res.json())
+      .then((json) => {
+        setData(json);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error('Error fetching data:', err);
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading || !data) {
+    return <div className={styles.container} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading...</div>;
+  }
+
   return (
     <div className={styles.container}>
       {/* Header */}
@@ -88,7 +110,7 @@ export default function Dashboard() {
               <span className={styles.kpiTitle}>Today Earnings</span>
               <Banknote size={16} className={styles.kpiIcon} />
             </div>
-            <div className={styles.kpiValue}>$12,450</div>
+            <div className={styles.kpiValue}>${data.todayEarnings.toLocaleString()}</div>
             <div className={styles.kpiFooter}>
               <TrendingUp size={12} className={styles.positive} />
               <span className={styles.positive}>+14.5%</span>
@@ -100,7 +122,7 @@ export default function Dashboard() {
               <span className={styles.kpiTitle}>Today Commissions</span>
               <Tag size={16} className={styles.kpiIcon} />
             </div>
-            <div className={styles.kpiValue}>$3,120</div>
+            <div className={styles.kpiValue}>${data.todayCommissions.toLocaleString()}</div>
             <div className={styles.kpiFooter}>
               <TrendingUp size={12} className={styles.positive} />
               <span className={styles.positive}>+5.2%</span>
@@ -112,7 +134,7 @@ export default function Dashboard() {
               <span className={styles.kpiTitle}>Total Earnings</span>
               <Building2 size={16} className={styles.kpiIcon} />
             </div>
-            <div className={styles.kpiValue}>$145.2K</div>
+            <div className={styles.kpiValue}>${(data.totalEarnings / 1000).toFixed(1)}K</div>
             <div className={styles.kpiFooter}>
               <span className={styles.neutral}>🗓 This Month</span>
             </div>
@@ -123,7 +145,7 @@ export default function Dashboard() {
               <span className={styles.kpiTitle}>Total Commissions</span>
               <Trophy size={16} className={styles.kpiIcon} />
             </div>
-            <div className={styles.kpiValue}>$28.4K</div>
+            <div className={styles.kpiValue}>${(data.totalCommissions / 1000).toFixed(1)}K</div>
             <div className={styles.kpiFooter}>
               <span className={styles.neutral}>🗓 This Month</span>
             </div>
@@ -142,7 +164,7 @@ export default function Dashboard() {
             </div>
             <div style={{ width: '100%', height: 300 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <BarChart data={data.chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <XAxis 
                     dataKey="name" 
                     axisLine={false} 
@@ -161,8 +183,8 @@ export default function Dashboard() {
                     contentStyle={{ backgroundColor: '#1c1c1c', border: '1px solid #2a2a2a', borderRadius: '8px', color: '#fff' }}
                   />
                   <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                    {data.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.name === 'Thu' ? '#e53935' : '#404040'} />
+                    {data.chartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.name === new Date().toLocaleDateString('en-US', { weekday: 'short' }) ? '#e53935' : '#404040'} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -175,7 +197,7 @@ export default function Dashboard() {
             <div className={styles.sideCard}>
               <div className={styles.sideCardLeft}>
                 <span className={styles.sideCardTitle}>Net Profit</span>
-                <span className={styles.sideCardValue}>$8,420</span>
+                <span className={styles.sideCardValue}>${data.netProfit.toLocaleString()}</span>
               </div>
               <div className={styles.sideCardIcon}>
                 <TrendingUp size={20} />
@@ -185,7 +207,7 @@ export default function Dashboard() {
             <div className={styles.sideCard}>
               <div className={styles.sideCardLeft}>
                 <span className={styles.sideCardTitle}>Today Expenses</span>
-                <span className={styles.sideCardValue}>$1,105</span>
+                <span className={styles.sideCardValue}>${data.todayExpenses.toLocaleString()}</span>
               </div>
               <div className={styles.sideCardIcon}>
                 <ReceiptText size={20} />
@@ -195,7 +217,7 @@ export default function Dashboard() {
             <div className={styles.sideCard}>
               <div className={styles.sideCardLeft}>
                 <span className={styles.sideCardTitle}>Pending Payments</span>
-                <span className={styles.sideCardValue}>12</span>
+                <span className={styles.sideCardValue}>{data.pendingPayments}</span>
               </div>
               <div className={styles.sideCardIcon}>
                 <Hourglass size={20} />
